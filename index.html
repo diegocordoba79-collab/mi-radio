@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1412">
+<title>Mi Radio</title>
+<style>
+:root{--bg:#0f1412;--card:#18201c;--card2:#222c27;--line:#2d3a33;--txt:#eef3f0;--mut:#93a39a;--acc:#1ed760;--accd:#0f9f45;--err:#f87171;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:16px 16px calc(120px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+h1{font-size:28px;margin:6px 0 2px;letter-spacing:-.02em}
+h1 span{color:var(--acc)}
+.sub{color:var(--mut);margin:0 0 18px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 4px}
+.card p.hint{color:var(--mut);font-size:13px;margin:0 0 12px}
+input[type=text],select{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:12px 14px;font-size:16px;outline:none}
+input[type=text]:focus,select:focus{border-color:var(--acc)}
+button{font:inherit;border:0;border-radius:999px;padding:12px 18px;cursor:pointer;font-weight:600}
+.btn{background:var(--acc);color:#05170b;width:100%;font-size:16px;padding:14px}
+.btn:disabled{opacity:.5}
+.btn2{background:var(--card2);color:var(--txt);border:1px solid var(--line);width:100%}
+.small{padding:8px 12px;font-size:13px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.stack>*+*{margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:8px 12px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--acc);color:#05170b;border-color:var(--acc)}
+.chip img{width:22px;height:22px;border-radius:50%;object-fit:cover;margin-left:-4px}
+.chip .x{opacity:.7;font-size:15px}
+.results{margin-top:10px;display:flex;flex-direction:column;gap:4px}
+.res{display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;background:transparent;color:var(--txt);text-align:left;font-weight:500;width:100%}
+.res:active{background:var(--card2)}
+.res img,.res .ph{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--card2);flex:none}
+.res .add{margin-left:auto;color:var(--acc);font-size:22px}
+.empty{color:var(--mut);font-size:14px}
+code.uri{display:block;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;word-break:break-all;margin:8px 0}
+.status{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;background:#0b100d;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.status img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--card2);flex:none}
+.status .t{flex:1;min-width:0}
+.status .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.status .t span{display:block;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status .ctl{display:flex;gap:6px}
+.status .ctl button{background:var(--card2);color:var(--txt);width:40px;height:40px;padding:0;font-size:16px}
+.msg{font-size:14px;margin-top:10px;color:var(--mut)}
+.msg.err{color:var(--err)}
+.msg.ok{color:var(--acc)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes s{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+.foot{text-align:center;margin-top:18px}
+.foot button{background:none;color:var(--mut);font-weight:500;font-size:13px}
+ol{padding-left:20px;margin:6px 0;color:var(--mut);font-size:14px}
+ol li{margin:4px 0}
+</style>
+</head>
+<body>
+<h1>Mi <span>Radio</span></h1>
+<p class="sub">Mezclas aleatorias de tus artistas y géneros, directo a tu Spotify Premium.</p>
+
+<!-- CONFIGURACIÓN -->
+<section id="setup" class="hidden">
+  <div class="card stack">
+    <h2>Conectar con Spotify</h2>
+    <p class="hint">Solo se hace una vez.</p>
+    <ol>
+      <li>En <b>developer.spotify.com/dashboard</b> crea una app y marca <b>Web API</b>.</li>
+      <li>En <b>Redirect URI</b> pega exactamente esta dirección:</li>
+    </ol>
+    <code class="uri" id="redirectShow"></code>
+    <button class="btn2 small" id="copyUri">Copiar dirección</button>
+    <ol start="3"><li>Guarda la app, copia su <b>Client ID</b> y pégalo aquí:</li></ol>
+    <input type="text" id="clientId" placeholder="Client ID" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="btn" id="loginBtn">Conectar con Spotify</button>
+    <div class="msg" id="setupMsg"></div>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app" class="hidden">
+  <div class="card">
+    <h2>Artistas</h2>
+    <p class="hint">Busca y toca para agregar. Toca un artista elegido para quitarlo.</p>
+    <div class="chips" id="artistChips"></div>
+    <div style="height:10px"></div>
+    <input type="text" id="artistSearch" placeholder="Buscar artista…" autocomplete="off">
+    <div class="results" id="artistResults"></div>
+    <div style="height:8px"></div>
+    <button class="btn2 small" id="topBtn">Ver mis artistas más escuchados</button>
+  </div>
+
+  <div class="card">
+    <h2>Géneros</h2>
+    <p class="hint">Toca para activar. Suma canciones de cualquier artista de ese género.</p>
+    <div class="chips" id="genreChips"></div>
+    <div style="height:10px"></div>
+    <div class="row">
+      <input type="text" id="genreInput" placeholder="Otro género (ej: champeta)" autocomplete="off">
+      <button class="btn2 small" id="genreAdd" style="flex:none;width:auto">Añadir</button>
+    </div>
+  </div>
+
+  <div class="card stack">
+    <h2>Mezcla</h2>
+    <div class="row">
+      <label for="count" style="flex:none;color:var(--mut);font-size:14px">Canciones</label>
+      <select id="count">
+        <option value="30">30 (~1.5 h)</option>
+        <option value="60" selected>60 (~3 h)</option>
+        <option value="100">100 (~5 h)</option>
+      </select>
+    </div>
+    <button class="btn" id="playBtn">▶ Reproducir aleatorio</button>
+    <button class="btn2" id="playlistBtn">Crear / renovar playlist "Mi Radio"</button>
+    <button class="btn2" id="queueBtn">Añadir 10 más a la cola</button>
+    <div class="msg" id="mixMsg"></div>
+  </div>
+
+  <div class="foot"><button id="logoutBtn">Cerrar sesión / cambiar Client ID</button></div>
+</section>
+
+<div class="status hidden" id="now">
+  <img id="nowImg" alt="">
+  <div class="t"><b id="nowTitle">—</b><span id="nowArtist"></span></div>
+  <div class="ctl">
+    <button id="prevBtn" aria-label="Anterior">⏮</button>
+    <button id="ppBtn" aria-label="Pausa o reproducir">⏯</button>
+    <button id="nextBtn" aria-label="Siguiente">⏭</button>
+  </div>
+</div>
+
+<script>
+(() => {
+const API = 'https://api.spotify.com/v1';
+const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
+const SCOPES = [
+  'user-read-playback-state','user-modify-playback-state','user-read-currently-playing',
+  'user-top-read','playlist-read-private','playlist-modify-private','playlist-modify-public'
+].join(' ');
+const PRESET_GENRES = [
+  ['Reggaetón','reggaeton'],['Salsa','salsa'],['Vallenato','vallenato'],['Rock en español','rock en espanol'],
+  ['Pop latino','latin pop'],['Pop','pop'],['Rock','rock'],['Hip hop','hip hop'],['Electrónica','edm'],
+  ['Bachata','bachata'],['Cumbia','cumbia'],['Merengue','merengue'],['Indie','indie'],['R&B','r&b'],
+  ['Jazz','jazz'],['Lo-fi','lo-fi'],['Metal','metal'],['Regional mexicano','regional mexican'],['Baladas','latin ballad']
+];
+
+/* ---------- almacenamiento seguro ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('mr_'+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('mr_'+k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem('mr_'+k); }catch(e){} }
+};
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let state = {
+  clientId: store.get('clientId', ''),
+  tok: store.get('tok', null),
+  artists: store.get('artists', []),
+  genres: store.get('genres', PRESET_GENRES.slice(0,0).map(g=>g[1])),
+  customGenres: store.get('customGenres', []),
+  playlistId: store.get('playlistId', null)
+};
+const save = () => {
+  store.set('artists', state.artists); store.set('genres', state.genres);
+  store.set('customGenres', state.customGenres); store.set('playlistId', state.playlistId);
+};
+
+/* ---------- PKCE ---------- */
+function randomString(n){
+  const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const a=new Uint8Array(n); crypto.getRandomValues(a);
+  return Array.from(a, b => chars[b % chars.length]).join('');
+}
+async function challenge(v){
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v));
+  return btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function login(){
+  const id = $('clientId').value.trim();
+  if(!id){ msg('setupMsg','Pega tu Client ID primero.','err'); return; }
+  state.clientId = id; store.set('clientId', id);
+  const verifier = randomString(64);
+  store.set('verifier', verifier);
+  const p = new URLSearchParams({
+    response_type:'code', client_id:id, scope:SCOPES, redirect_uri:REDIRECT,
+    code_challenge_method:'S256', code_challenge: await challenge(verifier)
+  });
+  location.href = 'https://accounts.spotify.com/authorize?' + p;
+}
+async function tokenRequest(body){
+  const r = await fetch('https://accounts.spotify.com/api/token', {
+    method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams(body)
+  });
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.error_description || d.error || ('Error '+r.status));
+  const tok = {
+    access: d.access_token,
+    refresh: d.refresh_token || (state.tok && state.tok.refresh),
+    exp: Date.now() + (d.expires_in||3600)*1000
+  };
+  state.tok = tok; store.set('tok', tok);
+  return tok;
+}
+async function refresh(){
+  if(!state.tok || !state.tok.refresh) throw new Error('Sesión vencida. Vuelve a conectar.');
+  return tokenRequest({ grant_type:'refresh_token', refresh_token:state.tok.refresh, client_id:state.clientId });
+}
+async function getToken(){
+  if(!state.tok) throw new Error('No has iniciado sesión.');
+  if(Date.now() > state.tok.exp - 60000) await refresh();
+  return state.tok.access;
+}
+
+/* ---------- API ---------- */
+async function api(path, opt={}){
+  const tok = await getToken();
+  const headers = { Authorization:'Bearer '+tok };
+  if(opt.body) headers['Content-Type']='application/json';
+  const r = await fetch(path.startsWith('http') ? path : API+path, {
+    method: opt.method || 'GET', headers, body: opt.body ? JSON.stringify(opt.body) : undefined
+  });
+  if(r.status===401 && !opt._retry){ await refresh(); return api(path, {...opt, _retry:true}); }
+  if(r.status===429 && (opt._tries||0) < 4){
+    const s = parseInt(r.headers.get('Retry-After')||'2',10);
+    await sleep(Math.min(isNaN(s)?2:s, 20)*1000);
+    return api(path, {...opt, _tries:(opt._tries||0)+1});
+  }
+  if(r.status===204 || r.status===202) return null;
+  const txt = await r.text(); let data=null;
+  try{ data = txt ? JSON.parse(txt) : null; }catch(e){}
+  if(!r.ok){
+    const e = new Error((data && data.error && (data.error.message||data.error)) || ('Error '+r.status));
+    e.status = r.status; e.reason = data && data.error && data.error.reason; throw e;
+  }
+  return data;
+}
+
+/* ---------- UI helpers ---------- */
+function msg(id, text, cls){
+  const el=$(id); el.className='msg'+(cls?' '+cls:'');
+  el.innerHTML = cls==='busy' ? '<span class="spin"></span>'+esc(text) : esc(text);
+}
+function setBusy(b){ ['playBtn','playlistBtn','queueBtn'].forEach(id => $(id).disabled = b); }
+
+function renderArtists(){
+  const c=$('artistChips');
+  if(!state.artists.length){ c.innerHTML='<span class="empty">Aún no has elegido artistas.</span>'; return; }
+  c.innerHTML = state.artists.map((a,i)=>
+    `<button class="chip on" data-i="${i}">${a.img?`<img src="${esc(a.img)}" alt="">`:''}${esc(a.name)} <span class="x">✕</span></button>`).join('');
+  c.querySelectorAll('button').forEach(b => b.onclick = () => {
+    state.artists.splice(+b.dataset.i,1); save(); renderArtists();
+  });
+}
+function renderGenres(){
+  const all = PRESET_GENRES.concat(state.customGenres.map(g=>[g,g]));
+  $('genreChips').innerHTML = all.map(([label,q]) =>
+    `<button class="chip ${state.genres.includes(q)?'on':''}" data-q="${esc(q)}">${esc(label)}</button>`).join('');
+  $('genreChips').querySelectorAll('button').forEach(b => b.onclick = () => {
+    const q=b.dataset.q; const i=state.genres.indexOf(q);
+    if(i>=0) state.genres.splice(i,1); else state.genres.push(q);
+    save(); renderGenres();
+  });
+}
+function renderResults(list, title){
+  const box=$('artistResults');
+  if(!list.length){ box.innerHTML='<span class="empty">Sin resultados.</span>'; return; }
+  box.innerHTML = (title?`<div class="empty" style="margin:4px 0">${esc(title)}</div>`:'') + list.map((a,i)=>{
+    const img = a.images && a.images.length ? a.images[a.images.length-1].url : '';
+    const has = state.artists.some(x=>x.id===a.id);
+    return `<button class="res" data-i="${i}">${img?`<img src="${esc(img)}" alt="">`:'<span class="ph"></span>'}<span>${esc(a.name)}</span><span class="add">${has?'✓':'+'}</span></button>`;
+  }).join('');
+  box.querySelectorAll('.res').forEach(b => b.onclick = () => {
+    const a = list[+b.dataset.i];
+    if(!state.artists.some(x=>x.id===a.id)){
+      const img = a.images && a.images.length ? a.images[a.images.length-1].url : '';
+      state.artists.push({id:a.id, name:a.name, img}); save(); renderArtists();
+    }
+    b.querySelector('.add').textContent='✓';
+  });
+}
+
+let searchT;
+function onSearch(){
+  clearTimeout(searchT);
+  const q=$('artistSearch').value.trim();
+  if(!q){ $('artistResults').innerHTML=''; return; }
+  searchT = setTimeout(async () => {
+    try{
+      const d = await api(`/search?type=artist&limit=10&q=${encodeURIComponent(q)}`);
+      renderResults((d.artists && d.artists.items) || []);
+    }catch(e){ $('artistResults').innerHTML=`<span class="msg err">${esc(e.message)}</span>`; }
+  }, 350);
+}
+async function showTop(){
+  try{
+    $('artistResults').innerHTML='<span class="empty"><span class="spin"></span>Cargando…</span>';
+    const d = await api('/me/top/artists?limit=20&time_range=medium_term');
+    renderResults((d && d.items) || [], 'Tus artistas más escuchados');
+  }catch(e){ $('artistResults').innerHTML=`<span class="msg err">${esc(e.message)}</span>`; }
+}
+
+/* ---------- generación de la mezcla ---------- */
+const albumCache = {}, trackCache = {};
+const fmt = t => ({ id:t.id, uri:t.uri, name:t.name, artist:(t.artists||[]).map(a=>a.name).join(', ') });
+
+async function artistAlbums(id){
+  if(albumCache[id]) return albumCache[id];
+  let items=[];
+  try{
+    const d = await api(`/artists/${id}/albums?include_groups=album,single&market=from_token&limit=50`);
+    items = d.items || [];
+    if(d.total > 50){
+      const d2 = await api(`/artists/${id}/albums?include_groups=album,single&market=from_token&limit=50&offset=50`);
+      items = items.concat(d2.items || []);
+    }
+  }catch(e){
+    if(e.status!==400) throw e;
+    const d = await api(`/artists/${id}/albums?include_groups=album,single&market=from_token&limit=10`);
+    items = d.items || [];
+  }
+  return albumCache[id] = items;
+}
+async function albumTracks(id){
+  if(trackCache[id]) return trackCache[id];
+  const d = await api(`/albums/${id}/tracks?limit=50&market=from_token`);
+  return trackCache[id] = (d.items||[]).filter(t => t.is_playable !== false);
+}
+async function tracksForArtist(a, n){
+  const albums = await artistAlbums(a.id);
+  const out=[]; let tries=0;
+  while(out.length<n && albums.length && tries < n*2){
+    tries++;
+    const tr = await albumTracks(pick(albums).id);
+    const own = tr.filter(t => (t.artists||[]).some(x => x.id===a.id));
+    shuffle(own.length?own:tr).slice(0,2).forEach(t => out.push(fmt(t)));
+  }
+  return out;
+}
+async function tracksForGenre(g, n){
+  const out=[]; let tries=0, maxPage=20;
+  while(out.length<n && tries < Math.ceil(n/2)+4){
+    tries++;
+    const off = Math.floor(Math.random()*maxPage)*10;
+    const d = await api(`/search?type=track&limit=10&offset=${off}&market=from_token&q=${encodeURIComponent('genre:"'+g+'"')}`);
+    const items = (d.tracks && d.tracks.items) || [];
+    if(!items.length){ if(maxPage>1){ maxPage=Math.max(1,Math.floor(off/10)); continue; } break; }
+    shuffle(items).slice(0,2).forEach(t => out.push(fmt(t)));
+  }
+  return out;
+}
+async function buildMix(n){
+  const sources = [
+    ...state.artists.map(a => ({kind:'a', v:a})),
+    ...state.genres.map(g => ({kind:'g', v:g}))
+  ];
+  if(!sources.length) throw new Error('Elige al menos un artista o un género.');
+  const per = Math.ceil(n / sources.length) + 2;
+  const all=[]; let done=0;
+  const queue = shuffle(sources);
+  const worker = async () => {
+    while(queue.length){
+      const s = queue.shift();
+      try{
+        const t = s.kind==='a' ? await tracksForArtist(s.v, per) : await tracksForGenre(s.v, per);
+        all.push(...t);
+      }catch(e){ if(e.status===401||e.status===403) throw e; }
+      done++; msg('mixMsg', `Armando mezcla… ${done}/${sources.length}`, 'busy');
+    }
+  };
+  await Promise.all([worker(),worker(),worker()]);
+  const seen = new Set(), res=[];
+  for(const t of shuffle(all)){
+    const k1=t.id, k2=(t.name+'|'+t.artist).toLowerCase().replace(/\s*[\(\[-].*$/,'');
+    if(seen.has(k1)||seen.has(k2)) continue;
+    seen.add(k1); seen.add(k2); res.push(t);
+    if(res.length>=n) break;
+  }
+  if(!res.length) throw new Error('No encontré canciones. Prueba con otros artistas o géneros.');
+  return res;
+}
+
+/* ---------- reproducción ---------- */
+async function getDevice(){
+  const d = await api('/me/player/devices');
+  const list = (d && d.devices) || [];
+  return list.find(x=>x.is_active) || list.find(x=>x.type==='Smartphone') || list[0] || null;
+}
+const NO_DEVICE = 'Abre la app de Spotify en tu celular, reproduce cualquier canción unos segundos y vuelve a intentarlo.';
+
+async function playNow(){
+  setBusy(true);
+  try{
+    const dev = await getDevice();
+    if(!dev){ msg('mixMsg', NO_DEVICE, 'err'); return; }
+    const mix = await buildMix(+$('count').value);
+    msg('mixMsg','Enviando a Spotify…','busy');
+    await api(`/me/player/shuffle?state=false&device_id=${dev.id}`, {method:'PUT'}).catch(()=>{});
+    await api(`/me/player/play?device_id=${dev.id}`, {method:'PUT', body:{uris: mix.map(t=>t.uri)}});
+    msg('mixMsg', `Sonando ${mix.length} canciones aleatorias en "${dev.name}". Ya puedes cerrar esta página.`, 'ok');
+    setTimeout(updateNow, 1500);
+  }catch(e){ handleErr(e); }
+  finally{ setBusy(false); }
+}
+
+async function makePlaylist(){
+  setBusy(true);
+  try{
+    const mix = await buildMix(+$('count').value);
+    msg('mixMsg','Guardando playlist…','busy');
+    let id = state.playlistId;
+    if(id){ try{ await api(`/playlists/${id}?fields=id`); }catch(e){ id=null; } }
+    if(!id){
+      const p = await api('/me/playlists', {method:'POST', body:{
+        name:'Mi Radio 🎲', public:false, description:'Mezcla aleatoria de mis artistas y géneros favoritos.'
+      }});
+      id = p.id; state.playlistId = id; save();
+    }
+    const uris = mix.map(t=>t.uri);
+    await api(`/playlists/${id}/items`, {method:'PUT', body:{uris: uris.slice(0,100)}});
+    for(let i=100;i<uris.length;i+=100) await api(`/playlists/${id}/items`, {method:'POST', body:{uris: uris.slice(i,i+100)}});
+    const link = `https://open.spotify.com/playlist/${id}`;
+    $('mixMsg').className='msg ok';
+    $('mixMsg').innerHTML = `Playlist "Mi Radio 🎲" lista con ${uris.length} canciones. Está en tu biblioteca de Spotify. <a href="${link}" style="color:var(--acc)">Abrir en Spotify</a>`;
+    const dev = await getDevice().catch(()=>null);
+    if(dev) await api(`/me/player/play?device_id=${dev.id}`, {method:'PUT', body:{context_uri:`spotify:playlist:${id}`}}).catch(()=>{});
+  }catch(e){ handleErr(e); }
+  finally{ setBusy(false); }
+}
+
+async function addToQueue(){
+  setBusy(true);
+  try{
+    const dev = await getDevice();
+    if(!dev){ msg('mixMsg', NO_DEVICE, 'err'); return; }
+    const mix = await buildMix(10);
+    let i=0;
+    for(const t of mix){ i++; msg('mixMsg',`Añadiendo a la cola ${i}/${mix.length}…`,'busy');
+      await api(`/me/player/queue?device_id=${dev.id}&uri=${encodeURIComponent(t.uri)}`, {method:'POST'}); }
+    msg('mixMsg', `Añadí ${mix.length} canciones a tu cola.`, 'ok');
+  }catch(e){ handleErr(e); }
+  finally{ setBusy(false); }
+}
+
+function handleErr(e){
+  let t = e.message || 'Algo salió mal.';
+  if(e.reason==='NO_ACTIVE_DEVICE' || (e.status===404 && /device/i.test(t))) t = NO_DEVICE;
+  else if(e.reason==='PREMIUM_REQUIRED') t = 'Spotify dice que esta cuenta no es Premium.';
+  else if(e.status===403) t = 'Spotify rechazó la acción (403). Revisa que iniciaste sesión con la misma cuenta dueña de la app en el dashboard.';
+  msg('mixMsg', t, 'err');
+}
+
+/* ---------- reproduciendo ahora ---------- */
+let playing=false;
+async function updateNow(){
+  if(document.hidden || !state.tok) return;
+  try{
+    const d = await api('/me/player/currently-playing');
+    if(!d || !d.item){ $('now').classList.add('hidden'); return; }
+    playing = d.is_playing;
+    $('now').classList.remove('hidden');
+    $('nowTitle').textContent = d.item.name;
+    $('nowArtist').textContent = (d.item.artists||[]).map(a=>a.name).join(', ');
+    const imgs = d.item.album && d.item.album.images || [];
+    $('nowImg').src = imgs.length ? imgs[imgs.length-1].url : '';
+    $('ppBtn').textContent = playing ? '⏸' : '▶';
+  }catch(e){}
+}
+const ctl = (path, method) => api(path, {method}).then(()=>setTimeout(updateNow,700)).catch(handleErr);
+
+/* ---------- arranque ---------- */
+async function init(){
+  $('redirectShow').textContent = REDIRECT;
+  $('clientId').value = state.clientId;
+  $('copyUri').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(REDIRECT).then(()=>msg('setupMsg','Dirección copiada.','ok')).catch(()=>{}); };
+  $('loginBtn').onclick = login;
+
+  const p = new URLSearchParams(location.search);
+  if(p.get('error')){
+    history.replaceState(null,'',REDIRECT);
+    show('setup'); msg('setupMsg','Spotify no autorizó el acceso: '+p.get('error'),'err'); return;
+  }
+  if(p.get('code')){
+    try{
+      await tokenRequest({ grant_type:'authorization_code', code:p.get('code'), redirect_uri:REDIRECT,
+        client_id:state.clientId, code_verifier:store.get('verifier','') });
+      store.del('verifier');
+    }catch(e){ history.replaceState(null,'',REDIRECT); show('setup'); msg('setupMsg','No se pudo conectar: '+e.message,'err'); return; }
+    history.replaceState(null,'',REDIRECT);
+  }
+  if(!state.tok){ show('setup'); return; }
+
+  show('app');
+  renderArtists(); renderGenres();
+  $('artistSearch').oninput = onSearch;
+  $('topBtn').onclick = showTop;
+  $('genreAdd').onclick = () => {
+    const g = $('genreInput').value.trim().toLowerCase(); if(!g) return;
+    if(!state.customGenres.includes(g) && !PRESET_GENRES.some(x=>x[1]===g)) state.customGenres.push(g);
+    if(!state.genres.includes(g)) state.genres.push(g);
+    $('genreInput').value=''; save(); renderGenres();
+  };
+  $('playBtn').onclick = playNow;
+  $('playlistBtn').onclick = makePlaylist;
+  $('queueBtn').onclick = addToQueue;
+  $('prevBtn').onclick = () => ctl('/me/player/previous','POST');
+  $('nextBtn').onclick = () => ctl('/me/player/next','POST');
+  $('ppBtn').onclick = () => ctl(playing ? '/me/player/pause' : '/me/player/play','PUT');
+  $('logoutBtn').onclick = () => { store.del('tok'); state.tok=null; show('setup'); $('now').classList.add('hidden'); };
+  updateNow(); setInterval(updateNow, 10000);
+  document.addEventListener('visibilitychange', updateNow);
+}
+function show(which){
+  $('setup').classList.toggle('hidden', which!=='setup');
+  $('app').classList.toggle('hidden', which!=='app');
+}
+init();
+})();
+</script>
+</body>
+</html>
